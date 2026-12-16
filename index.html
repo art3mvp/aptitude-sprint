@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aptitude sprint</title>
+<meta name="claude:search" content="A timed practice game for speed aptitude tests: 30 mixed questions in 10 minutes covering number sequences, quick arithmetic word problems, logic riddles and verbal questions such as synonyms, spelling and odd one out. Each run generates a fresh random set, and a results screen shows the score, pace and an explained review of every answer. Similar to a quick-fire psychometric or cognitive ability test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: an exam desk. One narrow column, a sticky stopwatch bar on top, one question card at a time. */
+:root{--bg:#f2f4f9;--surface:#ffffff;--ink:#14203a;--muted:#5b6780;--line:#d4dae7;--accent:#1f4fd8;--accent-ink:#ffffff;--accent-soft:#e4ebff;--good:#0f7a4d;--bad:#c2331f;--warn:#b05c00;
+--display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1322;--surface:#172035;--ink:#e8ecf6;--muted:#9ba7c1;--line:#2b3757;--accent:#86a6ff;--accent-ink:#0b1020;--accent-soft:#1e2b50;--good:#4fd09a;--bad:#ff8d78;--warn:#ffb85c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1322;--surface:#172035;--ink:#e8ecf6;--muted:#9ba7c1;--line:#2b3757;--accent:#86a6ff;--accent-ink:#0b1020;--accent-soft:#1e2b50;--good:#4fd09a;--bad:#ff8d78;--warn:#ffb85c}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body);padding:24px 16px 64px}
+main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.btn{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 16px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<!-- ============ START ============ -->
+<style>
+#start h1{font-size:clamp(2.2rem,7vw,3.4rem);font-weight:800;letter-spacing:-.02em}
+#start .lede{color:var(--muted);max-width:56ch;margin:12px 0 0}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}
+.facts div{border-left:3px solid var(--accent);padding:2px 0 2px 12px}
+.facts b{display:block;font:600 1.5rem/1.1 var(--mono);font-variant-numeric:tabular-nums}
+.facts span{color:var(--muted);font-size:.875rem}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 20px}
+.modes label{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:500;background:var(--surface)}
+.modes input{position:absolute;opacity:0;pointer-events:none}
+.modes label:has(input:checked){background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.startrow{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.startrow .btn.primary{font-size:1.1rem;padding:14px 26px}
+#best{color:var(--muted);font-size:.9rem}
+.keys{margin:20px 0 0;padding:16px 0 0;border-top:1px dashed var(--line);color:var(--muted);font-size:.9rem}
+kbd{font:600 .8rem var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--bg);color:var(--ink)}
+@media (max-width:440px){.facts{grid-template-columns:1fr}}
+</style>
+<section id="start" class="card">
+  <h1>Aptitude sprint</h1>
+  <p class="lede">Thirty quick questions in the style of your practice sheet: sequences, mental arithmetic, logic riddles and word questions. Every run draws a new random set.</p>
+  <div class="facts">
+    <div><b>30</b><span>questions per set</span></div>
+    <div><b id="factTime">10:00</b><span>on the clock</span></div>
+    <div><b id="factPace">20 s</b><span>average per question</span></div>
+  </div>
+  <div class="modes" role="radiogroup" aria-label="Time limit">
+    <label><input type="radio" name="mode" id="mode10" value="600" checked>10 min, like the real test</label>
+    <label><input type="radio" name="mode" id="mode8" value="480">8 min, harder</label>
+    <label><input type="radio" name="mode" id="mode0" value="0">No limit, just count time</label>
+  </div>
+  <div class="startrow">
+    <button class="btn primary" id="startBtn" type="button">Start a new set</button>
+    <span id="best"></span>
+  </div>
+  <p class="keys">Keyboard: <kbd>1</kbd>–<kbd>5</kbd> or <kbd>A</kbd>–<kbd>E</kbd> pick an option, <kbd>Enter</kbd> confirms a typed answer, <kbd>←</kbd> <kbd>→</kbd> move between questions. Skip anything slow and come back to it.</p>
+</section>
+
+<!-- ============ PLAY ============ -->
+<style>
+#bar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 6px 18px rgba(20,32,58,.08)}
+#clock{font:600 1.7rem/1 var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+#clock.low{color:var(--bad)}
+#track{flex:1 1 120px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+#track i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+#track.low i{background:var(--bad)}
+#count{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+#bar .btn{padding:7px 12px;font-size:.9rem}
+#qcard{min-height:300px;display:flex;flex-direction:column;gap:18px}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.qnum{font:600 .9rem var(--mono);color:var(--muted)}
+.chip{font-size:.75rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-radius:99px;padding:3px 10px;background:var(--accent-soft);color:var(--accent)}
+#qtext{font-size:1.2rem;font-weight:500;line-height:1.4;margin:0;max-width:60ch}
+#opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:baseline;text-align:left;width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px}
+.opt:hover{border-color:var(--accent)}
+.opt b{font:600 .85rem var(--mono);color:var(--muted)}
+.opt.sel{background:var(--accent-soft);border-color:var(--accent)}
+.opt.sel b{color:var(--accent)}
+#numrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#numIn{font:600 1.4rem var(--mono);width:9ch;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+#unit{color:var(--muted)}
+.navrow{display:flex;justify-content:space-between;gap:8px;margin-top:auto}
+#dots{display:grid;grid-template-columns:repeat(15,1fr);gap:6px}
+#dots button{aspect-ratio:1;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);font:600 .75rem var(--mono);color:var(--muted);padding:0}
+#dots button.done{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#dots button.cur{outline:2.5px solid var(--ink);outline-offset:1px}
+@media (max-width:520px){#dots{grid-template-columns:repeat(10,1fr)}#clock{font-size:1.4rem}}
+</style>
+<section id="play" hidden>
+  <div id="bar">
+    <span id="clock" aria-live="off">10:00</span>
+    <div id="track"><i></i></div>
+    <span id="count">0 / 30 answered</span>
+    <button class="btn" id="regenBtn" type="button">New questions</button>
+    <button class="btn primary" id="finishBtn" type="button">Finish</button>
+  </div>
+  <div style="height:20px"></div>
+  <div id="qcard" class="card">
+    <div class="qhead"><span class="qnum" id="qnum"></span><span class="chip" id="qcat"></span></div>
+    <p id="qtext"></p>
+    <div id="opts"></div>
+    <div id="numrow" hidden>
+      <input id="numIn" type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer">
+      <span id="unit"></span>
+    </div>
+    <div class="navrow">
+      <button class="btn" id="prevBtn" type="button">← Back</button>
+      <button class="btn" id="nextBtn" type="button">Skip →</button>
+    </div>
+  </div>
+  <div style="height:20px"></div>
+  <div id="dots" aria-label="Jump to a question"></div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<style>
+#verdict{color:var(--muted);margin:0 0 6px;font-weight:500}
+#score{font:800 clamp(3rem,12vw,5rem)/1 var(--display);letter-spacing:-.03em}
+#score small{font-size:.4em;color:var(--muted);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+.stats div{border-top:2px solid var(--line);padding-top:8px}
+.stats b{display:block;font:600 1.2rem var(--mono);font-variant-numeric:tabular-nums}
+.stats span{color:var(--muted);font-size:.8rem}
+.cats{display:grid;gap:8px;margin-bottom:22px}
+.cat{display:grid;grid-template-columns:110px 1fr 48px;align-items:center;gap:10px;font-size:.9rem}
+.cat .meter{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.cat .meter i{display:block;height:100%;background:var(--good)}
+.cat em{font:500 .85rem var(--mono);font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+#reviewHead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+#reviewHead h2{font-size:1.4rem}
+#reviewHead label{color:var(--muted);font-size:.9rem;cursor:pointer}
+#review{display:grid;gap:10px;margin-top:14px}
+.rv{border:1px solid var(--line);border-left:5px solid var(--good);border-radius:12px;padding:14px 16px;background:var(--surface)}
+.rv.wrong{border-left-color:var(--bad)}
+.rv.blank{border-left-color:var(--warn)}
+.rv .top{display:flex;justify-content:space-between;gap:10px;font:600 .8rem var(--mono);color:var(--muted)}
+.rv .tag{color:var(--good)}.rv.wrong .tag{color:var(--bad)}.rv.blank .tag{color:var(--warn)}
+.rv p{margin:6px 0 0}
+.rv .ans{font-size:.95rem}
+.rv .why{color:var(--muted);font-size:.9rem}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}.cat{grid-template-columns:90px 1fr 44px}}
+</style>
+<section id="results" hidden>
+  <div class="card">
+    <p id="verdict"></p>
+    <div id="score"></div>
+    <div class="stats">
+      <div><b id="sAnswered"></b><span>answered</span></div>
+      <div><b id="sAcc"></b><span>accuracy on answered</span></div>
+      <div><b id="sTime"></b><span>time used</span></div>
+      <div><b id="sPace"></b><span>per answered question</span></div>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="actions">
+      <button class="btn primary" id="againBtn" type="button">New questions</button>
+      <button class="btn" id="retryBtn" type="button">Retry this same set</button>
+      <button class="btn" id="homeBtn" type="button">Change time limit</button>
+    </div>
+  </div>
+  <div style="height:24px"></div>
+  <div id="reviewHead">
+    <h2>Review</h2>
+    <label><input type="checkbox" id="onlyWrong"> Show only missed questions</label>
+  </div>
+  <div id="review"></div>
+</section>
+
+</main>
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sample=(a,n)=>shuffle(a).slice(0,n);
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const lcm=(a,b)=>a*b/gcd(a,b);
+const frac=(n,d)=>{const g=gcd(n,d);return (n/g)+"/"+(d/g)};
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const NUMW=["zero","one","two","three","four","five","six","seven"];
+const DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const sgn=n=>(n>=0?"+":"−")+Math.abs(n);
+
+function mc(cat,q,correct,distract,why,keepOrder){
+  let opts=[correct];
+  for(const d of distract){if(!opts.includes(d))opts.push(d)}
+  if(!keepOrder)opts=shuffle(opts);
+  return {cat,type:"mc",q,opts,ans:opts.indexOf(correct),why};
+}
+const num=(cat,q,ans,why,unit)=>({cat,type:"num",q,ans,why,unit:unit||""});
+
+/* ---------- sequences ---------- */
+const SEQ={
+  inc(){const a=ri(2,12),d=ri(3,8);const t=[a];for(let i=0;i<4;i++)t.push(t[i]+d+i);
+    return num("Sequences",`What number comes next in the sequence? ${t.join(", ")}…`,t[4]+d+4,`The gaps grow by 1 each time (+${d}, +${d+1}, +${d+2}, +${d+3}), so the next gap is +${d+4}.`)},
+  alt(){const a=ri(5,12),b=a+ri(1,4);const t=[a,b,a-1,b+1,a-2,b+2];
+    return num("Sequences",`What number comes next in the sequence? ${t.join(", ")}…`,a-3,`Two interleaved sequences: ${a}, ${a-1}, ${a-2} goes down by 1 while ${b}, ${b+1}, ${b+2} goes up by 1. The next term belongs to the falling one.`)},
+  dec(){const s=ri(80,120),d=ri(7,12),k=ri(2,5);const t=[s];for(let i=0;i<3;i++)t.push(t[i]-(d+k*i));
+    return num("Sequences",`What comes next in the sequence? ${t.join(", ")}…`,t[3]-(d+3*k),`The drops grow by ${k} each time (−${d}, −${d+k}, −${d+2*k}), so the next drop is −${d+3*k}.`)},
+  mul(){const m=pick([2,3]),a=ri(3,7);let c=pick([-3,-2,-1,1,2,3]);if(a*m+c<=a)c=Math.abs(c);const t=[a];for(let i=0;i<3;i++)t.push(t[i]*m+c);
+    return num("Sequences",`What comes next in this sequence? ${t.join(", ")}…`,t[3]*m+c,`Each term is the previous one ×${m} then ${c>0?"+":"−"}${Math.abs(c)} (the gaps multiply by ${m} each time).`)},
+  fib(){const a=ri(1,4),b=ri(a+1,6);const t=[a,b];for(let i=2;i<6;i++)t.push(t[i-1]+t[i-2]);
+    return num("Sequences",`What number comes next in the sequence? ${t.join(", ")}…`,t[5]+t[4],`Each term is the sum of the two before it: ${t[4]} + ${t[5]}.`)},
+  sq(){const s=ri(1,4),k=ri(-1,3);const t=[];for(let i=0;i<5;i++)t.push((s+i)*(s+i)+k);const n=(s+5)*(s+5)+k;
+    return num("Sequences",`What number comes next in the sequence? ${t.join(", ")}…`,n,`The gaps are consecutive odd numbers (+${t[1]-t[0]}, +${t[2]-t[1]}, +${t[3]-t[2]}, +${t[4]-t[3]}), so the next gap is +${n-t[4]}.`)}
+};
+
+/* ---------- numerical and logic ---------- */
+const NUM={
+  heading(){const D={0:"North",45:"Northeast",90:"East",135:"Southeast",180:"South",225:"Southwest",270:"West",315:"Northwest"};
+    const h=pick([45,135,180,225,270,315]);const others=Object.values(D).filter(x=>x!==D[h]);
+    return mc("Numerical",`If heading 0 is North and heading 90 is East, what heading is ${h}?`,D[h],sample(others,3),`Headings run clockwise: 0 N, 90 E, 180 S, 270 W. ${h} is ${D[h]}.`)},
+  pills(){const n=ri(4,7),m=pick([10,15,20,30]),st=ri(9,16)*60+pick([0,15,30]),last=st+(n-1)*m;
+    const name=pick(["Maya","Omar","Priya","Lucas","Ingrid"]);const sh=ri(-2,0);const o=[0,1,2,3].map(i=>hhmm(last+(sh+i)*m));
+    return mc("Logic",`${name} is given ${n} pills by the doctor at ${hhmm(st)} and is told to take one every ${m} minutes, starting straight away. At what time is the last pill taken?`,hhmm(last),o,`The first pill is at ${hhmm(st)}, so only ${n-1} intervals follow: ${n-1} × ${m} = ${(n-1)*m} minutes later.`,true)},
+  avgSpeed(){const [v1,v2,av]=pick([[2,6,3],[3,6,4],[4,12,6],[6,12,8],[10,15,12],[20,30,24],[6,3,4],[12,6,8],[30,60,40],[40,60,48]]);
+    const d=lcm(v1,v2)*pick([1,2]);const verb=av<=4?"walked":av<=12?"cycled":"drove";
+    return num("Numerical",`Yesterday I ${verb} ${2*d} miles at an average speed of ${av} mph. I did the first ${d} miles at ${v1} mph. At what speed did I cover the last ${d} miles?`,v2,`Total time ${2*d} ÷ ${av} = ${2*d/av} h. First half ${d} ÷ ${v1} = ${d/v1} h, leaving ${2*d/av-d/v1} h for ${d} miles.`,"mph")},
+  dayRiddle(){for(;;){const A=pick([["after",1],["before",-1]]),Dr=pick([["before",-1],["after",1]]),n=ri(2,4),An=pick([["tomorrow",1],["yesterday",-1],["today",0]]);
+      const k=A[1]+Dr[1]*n+An[1];if(k===0)continue;const xi=ri(0,6),ti=((xi-k)%7+7)%7;
+      const d=[DAYS[xi],DAYS[(ti+1)%7],DAYS[(ti+6)%7],DAYS[(ti+2)%7],DAYS[(ti+5)%7]].filter(x=>x!==DAYS[ti]);
+      return mc("Logic",`The day ${A[0]} ${NUMW[n]} days ${Dr[0]} ${An[0]} is ${DAYS[xi]}. What day is it today?`,DAYS[ti],[...new Set(d)].slice(0,3),
+        `Count from today: ${An[0]} (${sgn(An[1])}), ${NUMW[n]} days ${Dr[0]} (${sgn(Dr[1]*n)}), the day ${A[0]} (${sgn(A[1])}) gives ${sgn(k)}. So ${DAYS[xi]} is ${Math.abs(k)} day${Math.abs(k)>1?"s":""} ${k>0?"after":"before"} today.`)}},
+  proportion(){if(Math.random()<.5){const r=pick([4,5,6,8]),g1=ri(6,15);let g2=ri(3,14);if(g2===g1)g2++;
+      return num("Numerical",`If a car needs ${g1} gallons of fuel to travel ${g1*r} miles, how many gallons would it need to travel ${g2*r} miles?`,g2,`It does ${r} miles per gallon, and ${g2*r} ÷ ${r} = ${g2}.`,"gallons")}
+    const r=pick([12,15,20,25]),m1=ri(3,8);let m2=ri(2,9);if(m2===m1)m2++;
+    return num("Numerical",`A printer produces ${r*m1} pages in ${m1} minutes. How many minutes does it need for ${r*m2} pages?`,m2,`It prints ${r} pages a minute, and ${r*m2} ÷ ${r} = ${m2}.`,"minutes")},
+  venn(){const both=ri(5,20),a=both+ri(10,30),b=both+ri(5,25),nei=ri(5,30),tot=a+b-both+nei;
+    const [x,y,ev]=pick([["the folk singer","the brass band","music festival"],["the comedy act","the magic show","variety night"],["the starter","the dessert","tasting dinner"]]);
+    return num("Numerical",`A group of ${tot} friends went to a ${ev}. ${a} enjoyed ${x}, ${b} enjoyed ${y}, and ${both} enjoyed both. How many did not enjoy either?`,nei,`${a} + ${b} − ${both} = ${a+b-both} enjoyed at least one, and ${tot} − ${a+b-both} = ${nei}.`,"people")},
+  apples(){const N=pick([18,21,24,27,30,36]),k=ri(3,7),mx=N/3-1;const [p,q]=pick([["Tom","Vera"],["Nora","Felix"],["Hugo","Marta"]]);
+    return num("Logic",`I have ${N} apples. My friend ${p} has less than a third of the number I have, and my friend ${q} has at least ${NUMW[k]} more than the maximum ${p} could have. How many apples does ${q} have at a minimum?`,mx+k,`A third of ${N} is ${N/3}, so ${p} has at most ${mx}. Then ${mx} + ${k} = ${mx+k}.`,"apples")},
+  weekBuy(){const a=ri(1,4),d=ri(1,3);const wk=Math.random()<.6;const ans=wk?2*a+11*d:5*a+10*d;
+    return num("Numerical",`On Monday I buy ${a} apple${a>1?"s":""}. Each day that week I buy ${d===1?"one":NUMW[d]} more than the day before. How many apples do I buy ${wk?"over the weekend":"from Monday to Friday in total"}?`,ans,
+      wk?`Saturday is ${a+5*d} and Sunday is ${a+6*d}.`:`${[0,1,2,3,4].map(i=>a+i*d).join(" + ")} = ${ans}.`,"apples")},
+  exams(){const Y=pick([2,4,6]),a=ri(1,4),b=ri(1,4);const who=pick(["Marco","Elena","Sami"]);
+    return num("Logic",`During ${NUMW[Y]} years at university, ${who} has ${a} class${a>1?"es":""} with biannual exams and ${b} class${b>1?"es":""} with biennial exams. How many exams will ${who} have taken by graduation?`,a*2*Y+b*Y/2,
+      `Biannual means twice a year: ${a} × 2 × ${Y} = ${a*2*Y}. Biennial means every two years: ${b} × ${Y/2} = ${b*Y/2}.`,"exams")},
+  prob(){const c={green:ri(2,8),red:ri(2,8),blue:ri(2,8)},names=shuffle(Object.keys(c)),t=c.green+c.red+c.blue;
+    const [x,y,z]=names;const neither=Math.random()<.6;const n=neither?c[z]:c[x]+c[y];const corr=frac(n,t);
+    const cand=shuffle([frac(c[x],t),frac(c[y],t),frac(c[z],t),frac(c[x]+c[y],t),frac(c[x]+c[z],t),frac(c[y]+c[z],t)]).concat(["1/3","1/2","1/4","2/3","3/4"]);
+    const dis=[...new Set(cand)].filter(f=>f!==corr).slice(0,3);
+    return mc("Numerical",`A jar contains ${c.green} green, ${c.red} red and ${c.blue} blue balls. If one ball is chosen at random, what is the probability that it is ${neither?`neither ${x} nor ${y}`:`either ${x} or ${y}`}?`,corr,dis,
+      `${neither?`Only the ${c[z]} ${z} balls qualify`:`${c[x]} + ${c[y]} = ${n} balls qualify`} out of ${t}: ${n}/${t}${corr!==n+"/"+t?" = "+corr:""}.`)},
+  reverseEq(){const x=ri(4,12),m=ri(3,9),c=ri(2,9),sub=Math.random()<.5,r=sub?x*m-c:x*m+c;
+    return num("Numerical",`If you multiply a number by ${m} and then ${sub?"subtract":"add"} ${c}, the result is ${r}. What is the number?`,x,`Undo the steps: ${r} ${sub?"+":"−"} ${c} = ${x*m}, and ${x*m} ÷ ${m} = ${x}.`)},
+  travel(){const [km,v,mn]=pick([[3,10,5],[3,5,10],[6,20,5],[6,25,4],[9,10,15],[6,5,20],[9,15,10],[12,20,10],[4.5,5,15],[1.5,5,5],[12,10,20],[18,20,15]]);
+    const who=pick(["Leo","Sara","Dev"]);
+    return num("Numerical",`${who}'s office is ${km} kilometres away. ${who} travels at an average of ${v} metres per second. How many minutes does the journey take?`,mn,`${km} km = ${km*1000} m. ${km*1000} ÷ ${v} = ${km*1000/v} seconds = ${mn} minutes.`,"minutes")},
+  percent(){const p=pick([5,10,15,20,25,30,40,60,75]),base=ri(2,20)*20;
+    if(Math.random()<.5)return num("Numerical",`What is ${p}% of ${base}?`,base*p/100,`10% of ${base} is ${base/10}; scale from there to ${p}%.`);
+    return num("Numerical",`A jacket priced at £${base} is reduced by ${p}%. What is the sale price in pounds?`,base-base*p/100,`${p}% of ${base} is ${base*p/100}, and ${base} − ${base*p/100} = ${base-base*p/100}.`,"£")},
+  timeDiff(){const st=ri(8,15)*60+pick([5,10,20,25,35,40,45,50]),du=ri(7,34)*5;
+    return num("Numerical",`A meeting starts at ${hhmm(st)} and ends at ${hhmm(st+du)}. How many minutes does it last?`,du,`${Math.floor(du/60)?Math.floor(du/60)+" h ":""}${du%60?du%60+" min":""} = ${du} minutes.`,"minutes")},
+  ranking(){const names=sample(["Anna","Ben","Cara","Dan","Eva","Finn","Gus","Hana"],4);
+    const [hi,lo]=pick([["taller","shorter"],["older","younger"],["faster","slower"]]);
+    const st=shuffle([0,1,2].map(i=>Math.random()<.5?`${names[i]} is ${hi} than ${names[i+1]}.`:`${names[i+1]} is ${lo} than ${names[i]}.`)).join(" ");
+    const [ask,idx]=pick([[`the ${hi.replace("er","est")}`,0],[`the ${lo.replace("er","est")}`,3],[`the second ${hi.replace("er","est")}`,1]]);
+    return mc("Logic",`${st} Who is ${ask}?`,names[idx],names.filter((_,i)=>i!==idx),`From ${hi.replace("er","est")} to ${lo.replace("er","est")}: ${names.join(", ")}.`)},
+  syllogism(){const [all,a,b,sup]=pick([["sparrows are birds","a sparrow","a bird","All animals are birds."],["squares are rectangles","a square","a rectangle","All shapes are rectangles."],["whales are mammals","a whale","a mammal","All sea animals are mammals."],
+      ["roses are flowers","a rose","a flower","All plants are flowers."],["surgeons are doctors","a surgeon","a doctor","All hospital staff are doctors."],["emeralds are green","an emerald","green","All gemstones are green."]]);
+    return mc("Logic",`If all ${all}, which of these statements must also be true?`,`If something is not ${b}, then it is not ${a}.`,[`If something is ${b}, then it is ${a}.`,sup,`If something is ${a}, then it is not ${b}.`],
+      `"All A are B" guarantees only its mirror image: anything that is not B cannot be A.`)}
+};
+
+/* ---------- verbal banks ---------- */
+const BR=[["The loud music made it hard to ","hear/here","hear"," the announcement."],["The hens have been ","lying/laying","laying"," eggs all week."],["She walked straight ","past/passed","past"," the entrance."],
+["The shop had ","fewer/less","fewer"," customers than last week."],["The new policy will ","affect/effect","affect"," every employee."],["The medicine had no noticeable ","affect/effect","effect","."],
+["","Their/There/They're","They're"," going to announce the results tomorrow."],["She is taller ","than/then","than"," her brother."],["","Whose/Who's","Whose"," laptop is this?"],["The company increased ","its/it's","its"," profits this year."],
+["The school ","principal/principle","principal"," welcomed the new pupils."],["I refused as a matter of ","principal/principle","principle","."],["That scarf really ","complements/compliments","complements"," your coat."],
+["The car remained ","stationary/stationery","stationary"," at the lights."],["Everyone ","accept/except","except"," Maria attended the meeting."],["Please ","accept/except","accept"," my apologies."],["Be careful not to ","lose/loose","lose"," your ticket."],
+["Can you ","advice/advise","advise"," me on which course to take?"],["To ","who/whom","whom"," should I address the letter?"],["Take a deep ","breath/breathe","breath"," before you begin."],["Yesterday she ","lead/led","led"," the team to victory."],
+["I can't decide ","weather/whether","whether"," to go or stay."],["We had ice cream for ","desert/dessert","dessert","."],["","Your/You're","Your"," presentation was excellent."],["It is ","to/too/two","too"," late to change the order."],
+["He slammed on the ","brakes/breaks","brakes"," to avoid the dog."],["I have ","fewer/less","less"," time than I thought."],["Each of the students ","has/have","has"," a locker."],["She did ","good/well","well"," in the interview."],
+["Just between you and ","I/me","me",", the project is behind."],["If I ","was/were","were"," you, I would apply."],["I ","could of/could have","could have"," finished sooner."],["Please ","lay/lie","lay"," the documents on my desk."],
+["The number of applicants ","is/are","is"," rising."],["He was ","formally/formerly","formerly"," the head of a bank."],["She paid me a lovely ","complement/compliment","compliment"," on my work."]];
+const ODD=[["Copper, Silver, Bronze, Tin","Bronze","the others are pure metals, bronze is an alloy"],["Rugby, Football, Golf, Hockey","Golf","the others are team sports"],["Apple, Carrot, Banana, Grape","Carrot","the others are fruit"],
+["Violin, Cello, Flute, Guitar","Flute","the others are string instruments"],["Mercury, Venus, Moon, Mars","Moon","the others are planets"],["Triangle, Square, Cube, Circle","Cube","the others are flat shapes"],
+["Paris, Berlin, Sydney, Madrid","Sydney","the others are capital cities"],["Eagle, Penguin, Sparrow, Pigeon","Penguin","the others can fly"],["9, 16, 25, 30, 36","30","the others are square numbers"],["3, 7, 11, 15, 13","15","the others are prime"],
+["Whale, Shark, Dolphin, Seal","Shark","the others are mammals"],["Iron, Copper, Gold, Diamond","Diamond","the others are metals"],["Rose, Tulip, Oak, Daisy","Oak","the others are flowers"],["Run, Jump, Quickly, Swim","Quickly","the others are verbs"],
+["Litre, Metre, Kilometre, Centimetre","Litre","the others measure length"],["January, March, June, July","June","the others have 31 days"],["Spider, Ant, Bee, Beetle","Spider","the others are insects"],["Happy, Joyful, Cheerful, Gloomy","Gloomy","the others mean happy"],
+["Hammer, Screwdriver, Nail, Wrench","Nail","the others are tools"],["Atlantic, Pacific, Nile, Indian","Nile","the others are oceans"],["Oxygen, Nitrogen, Water, Helium","Water","the others are elements"],["12, 18, 24, 27, 30","27","the others are even"]];
+const SYN=[["Resilient","Tough","Silent","Shiny","Reluctant"],["Hinder","Obstruct","Hide","Assist","Follow"],["Candid","Frank","Sweet","Hidden","Cautious"],["Diligent","Hard-working","Careless","Clever","Delicate"],
+["Abundant","Plentiful","Scarce","Heavy","Empty"],["Reluctant","Unwilling","Eager","Relaxed","Repeated"],["Concise","Brief","Detailed","Exact","Agreed"],["Obsolete","Outdated","Stubborn","Hidden","Complete"],
+["Ambiguous","Unclear","Ambitious","Two-handed","Hostile"],["Mitigate","Lessen","Copy","Move","Worsen"],["Prudent","Sensible","Proud","Shy","Reckless"],["Benevolent","Kind","Wealthy","Violent","Blessed"],
+["Meticulous","Thorough","Tiny","Measured","Careless"],["Tedious","Boring","Tense","Urgent","Tidy"],["Lucid","Clear","Lucky","Loose","Bright"],["Scrutinise","Examine","Criticise","Ignore","Tighten"],
+["Arduous","Difficult","Passionate","Dry","Brief"],["Vindicate","Exonerate","Punish","Avenge","Defeat"],["Ephemeral","Short-lived","Delicate","Eternal","Imaginary"],["Pragmatic","Practical","Dogmatic","Automatic","Idealistic"],
+["Adversity","Hardship","Publicity","Variety","Opponent"],["Feasible","Achievable","Festive","Flexible","Visible"],["Tentative","Provisional","Attentive","Tense","Certain"],["Augment","Increase","Argue","Predict","Reduce"]];
+const ANT=[["Expand","Contract","Extend","Explain","Export"],["Scarce","Plentiful","Frightened","Rare","Sparse"],["Hostile","Friendly","Aggressive","Homely","Guarded"],["Rigid","Flexible","Stiff","Strict","Cold"],
+["Vague","Precise","Unclear","Empty","Fashionable"],["Optimistic","Pessimistic","Hopeful","Optional","Realistic"],["Conceal","Reveal","Hide","Cancel","Admit"],["Frugal","Wasteful","Thrifty","Fragile","Fruitful"],
+["Verbose","Concise","Wordy","Spoken","Loud"],["Novice","Expert","Beginner","Novel","Apprentice"],["Reject","Accept","Refuse","Eject","Return"],["Temporary","Permanent","Brief","Timely","Modern"]];
+const ANA=[["Tall is to short as wide is to","Narrow","Long","Broad","Heavy"],["Hot is to cold as early is to","Late","Soon","Morning","Quick"],["Pen is to write as knife is to","Cut","Sharp","Fork","Kitchen"],
+["Puppy is to dog as kitten is to","Cat","Mouse","Paw","Lion"],["Author is to book as composer is to","Symphony","Orchestra","Piano","Singer"],["Glove is to hand as sock is to","Foot","Shoe","Leg","Wool"],
+["Fish is to swim as bird is to","Fly","Nest","Feather","Sky"],["Doctor is to hospital as teacher is to","School","Student","Lesson","Book"],["Day is to week as month is to","Year","Calendar","Season","Date"],
+["Hungry is to eat as tired is to","Sleep","Bed","Yawn","Work"],["Wheel is to car as wing is to","Aeroplane","Feather","Fly","Pilot"],["Generous is to mean as brave is to","Cowardly","Bold","Strong","Foolish"],
+["Chapter is to book as scene is to","Play","Actor","Stage","View"],["Thermometer is to temperature as scale is to","Weight","Height","Kitchen","Balance"],["Foot is to shoe as head is to","Hat","Hair","Neck","Brain"],["Water is to thirst as food is to","Hunger","Meal","Cook","Taste"]];
+const SPELL=[["Beginning","Begining","Beggining","Beginnning"],["Separate","Seperate","Separete","Seperete"],["Necessary","Neccessary","Necesary","Neccesary"],["Accommodate","Accomodate","Acommodate","Acomodate"],
+["Embarrass","Embarass","Embaress","Emberrass"],["Occurrence","Occurence","Occurrance","Ocurrence"],["Receive","Recieve","Receeve","Recive"],["Calendar","Calender","Calandar","Callendar"],["Privilege","Priviledge","Privelege","Privilige"],
+["Maintenance","Maintainance","Maintenence","Maintanance"],["Conscientious","Consciencious","Concientious","Consientious"],["Recommend","Reccomend","Recomend","Reccommend"],["Rhythm","Rythm","Rhythym","Rythym"],
+["Occasionally","Occassionally","Ocasionally","Occasionaly"],["Committee","Commitee","Comittee","Committe"],["Government","Goverment","Governmant","Govenment"],["Possession","Posession","Possesion","Posesion"],
+["Liaison","Liason","Liasion","Laison"],["Millennium","Millenium","Milennium","Milenium"],["Questionnaire","Questionaire","Questionnare","Questionairre"]];
+const COMP=[["Sea, Hill, Out","Side","Shore","Top","Door"],["Sun, Day, Moon","Light","Shine","Time","Set"],["Foot, Basket, Base","Ball","Step","Line","Case"],["Book, Suit, Brief","Case","Shelf","Mark","Worm"],
+["Rain, Snow, Tear","Drop","Fall","Storm","Coat"],["Home, Class, Team","Work","Room","Land","Sick"],["Tooth, Hair, Paint","Brush","Paste","Cut","Pick"],["Head, Sun, Flash","Light","Ache","Set","Back"],
+["Water, Rain, Snow","Fall","Coat","Man","Melon"],["News, Wall, Sand","Paper","Stand","Flower","Castle"],["Key, Card, Clip","Board","Hole","Ring","Pad"],["Bed, Bath, Class","Room","Time","Tub","Mate"],["Grand, God, Step","Mother","Stand","Send","Ladder"]];
+const DEF=[["tangible","Able to be touched or clearly seen","Sharp and sour in taste","Twisted together","Only loosely related"],["illicit","Forbidden by law or rules","To draw out a response","Brightly lit","Badly written"],
+["imminent","About to happen","Famous and respected","Impossible to avoid","Extremely small"],["eminent","Famous and respected in a field","About to happen","Lasting forever","Easily seen through"],
+["redundant","No longer needed or useful","Returned to its owner","Extremely plentiful","Easily damaged"],["ambivalent","Having mixed feelings about something","Able to use both hands equally","Not caring at all","Moving between two places"],
+["unanimous","Agreed by everyone involved","Without a name","Happening once a year","Lacking energy"],["precede","To come before something","To continue with an action","To go beyond a limit","To give up a right"],
+["complacent","Smugly satisfied and unaware of risks","Eager to please others","Difficult to understand","Calm under pressure"],["deteriorate","To become progressively worse","To discourage someone","To decide firmly","To remove dirt"],
+["inevitable","Certain to happen","Impossible to see","Unable to be defeated","Not suitable"],["plausible","Seeming reasonable or probable","Deserving applause","Easy to bend","Able to be played"],
+["ubiquitous","Found everywhere","Extremely rare","Unclear in meaning","Unfairly biased"],["stationery","Writing materials such as paper and pens","Not moving","A place where trains stop","A fixed military post"],["benign","Gentle and not harmful","Harmful and spreading","Lasting a long time","Extremely generous"]];
+const PAL=["Radar","Civic","Kayak","Madam","Refer","Rotor","Noon","Racecar","Deed","Stats","Tenet","Solos","Minim"];
+const NOPAL=["Garden","Silver","Window","Rider","Motor","Lemon","Table","Paper","Mirror","Banana","Tunnel","Rotate","Reward","Drawer","Stressed","Pillow"];
+
+const VERB={
+  bracket(e){const o=e[1].split("/");return mc("Verbal",`Which of the words in brackets is correct? "${e[0]}(${e[1]})${e[3]}"`,e[2],o,`"${e[0]}${e[2]}${e[3]}"`,true)},
+  odd(e){const o=e[0].split(", ");return mc("Verbal",`Which is the odd one out: ${e[0]}?`,e[1],o,`${e[1]}: ${e[2]}.`,true)},
+  syn(e){return mc("Verbal",`${e[0]} means the same as:`,e[1],e.slice(2),`${e[0]} means ${e[1].toLowerCase()}.`)},
+  ant(e){return mc("Verbal",`${e[0]} means the opposite of:`,e[1],e.slice(2),`The opposite of ${e[0].toLowerCase()} is ${e[1].toLowerCase()}.`)},
+  ana(e){return mc("Verbal",`${e[0]}:`,e[1],e.slice(2),`${e[0]} ${e[1].toLowerCase()}.`)},
+  spell(e){return mc("Verbal","Which of the following is spelt correctly?",e[0],sample(e.slice(1),ri(2,3)),`The correct spelling is ${e[0]}.`)},
+  comp(e){return mc("Verbal",`Which word can go after each of these three words to make three new words: ${e[0]}?`,e[1],e.slice(2),e[0].split(", ").map(w=>w+e[1].toLowerCase()).join(", ")+".")},
+  def(e){return mc("Verbal",`What is the correct definition of "${e[0]}"?`,e[1],e.slice(2),`${e[0][0].toUpperCase()+e[0].slice(1)}: ${e[1].toLowerCase()}.`)},
+  pal(){const p=pick(PAL);return mc("Verbal","Which of these words is a palindrome?",p,sample(NOPAL,3),`${p} reads the same backwards.`)}
+};
+
+/* ---------- build a 30-question set ---------- */
+function buildSet(){
+  const qs=[];
+  sample(Object.keys(SEQ),3).forEach(k=>qs.push(SEQ[k]()));
+  sample(Object.keys(NUM),13).forEach(k=>qs.push(NUM[k]()));
+  sample(BR,4).forEach(e=>qs.push(VERB.bracket(e)));
+  sample(ODD,2).forEach(e=>qs.push(VERB.odd(e)));
+  sample(SYN,2).forEach(e=>qs.push(VERB.syn(e)));
+  qs.push(VERB.ant(pick(ANT)),VERB.ana(pick(ANA)),VERB.spell(pick(SPELL)),VERB.comp(pick(COMP)),VERB.def(pick(DEF)),VERB.pal());
+  return shuffle(qs);
+}
+function parseNum(s){s=String(s).replace(",",".").replace(/[^0-9.\-\/]/g,"");if(!s)return NaN;
+  if(s.includes("/")){const [a,b]=s.split("/");return parseFloat(a)/parseFloat(b)}return parseFloat(s)}
+function isRight(q,a){if(a===null||a===undefined||a==="")return false;return q.type==="mc"?a===q.ans:Math.abs(parseNum(a)-q.ans)<1e-9}
+
+if(typeof module!=="undefined"){module.exports={buildSet,isRight,parseNum}}
+
+/* ---------- interface ---------- */
+if(typeof document!=="undefined"){
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+  let set=[],answers=[],cur=0,limit=600,t0=0,tick=null,done=true,armed=null;
+
+  const store={get(){try{return JSON.parse(localStorage.getItem("aptitudeSprint.best")||"{}")}catch(e){return {}}},
+    set(v){try{localStorage.setItem("aptitudeSprint.best",JSON.stringify(v))}catch(e){}}};
+  function showBest(){const b=store.get()[limit];$("best").textContent=b?`Your best at this setting: ${b.score}/30 in ${mmss(b.time)}`:"";}
+  function modeChanged(){limit=+document.querySelector('input[name="mode"]:checked').value;
+    $("factTime").textContent=limit?mmss(limit).padStart(5,"0"):"open";$("factPace").textContent=limit?(limit/30)+" s":"your own";showBest()}
+  document.querySelectorAll('input[name="mode"]').forEach(r=>r.addEventListener("change",modeChanged));
+
+  function view(v){["start","play","results"].forEach(id=>$(id).hidden=id!==v);window.scrollTo(0,0)}
+  function begin(fresh){if(fresh||!set.length)set=buildSet();answers=set.map(()=>null);cur=0;done=false;t0=Date.now();
+    $("dots").innerHTML=set.map((_,i)=>`<button type="button" data-i="${i}" aria-label="Question ${i+1}">${i+1}</button>`).join("");
+    view("play");render();clearInterval(tick);tick=setInterval(clock,250);clock()}
+  function elapsed(){return (Date.now()-t0)/1000}
+  function clock(){const e=elapsed();if(limit){const left=limit-e;$("clock").textContent=mmss(Math.ceil(left));
+      const low=left<=60;$("clock").classList.toggle("low",low);$("track").classList.toggle("low",low);
+      $("track").firstElementChild.style.width=Math.min(100,e/limit*100)+"%";if(left<=0)finish(true)}
+    else{$("clock").textContent=mmss(e);$("track").firstElementChild.style.width="0%"}}
+  function answeredCount(){return answers.filter(a=>a!==null&&a!=="").length}
+  function marks(){$("count").textContent=`${answeredCount()} / 30 answered`;
+    [...$("dots").children].forEach((b,i)=>{b.classList.toggle("done",answers[i]!==null&&answers[i]!=="");b.classList.toggle("cur",i===cur)})}
+  function render(){const q=set[cur];$("qnum").textContent=`Question ${cur+1} of 30`;$("qcat").textContent=q.cat;$("qtext").textContent=q.q;
+    const isMc=q.type==="mc";$("opts").hidden=!isMc;$("numrow").hidden=isMc;
+    if(isMc){$("opts").innerHTML=q.opts.map((o,i)=>`<button type="button" class="opt${answers[cur]===i?" sel":""}" data-o="${i}"><b>${"ABCDE"[i]}</b><span>${esc(o)}</span></button>`).join("")}
+    else{$("numIn").value=answers[cur]||"";$("unit").textContent=q.unit;$("numIn").focus({preventScroll:true})}
+    $("prevBtn").disabled=cur===0;$("nextBtn").textContent=cur===29?"Review from question 1 →":(answers[cur]!==null&&answers[cur]!==""?"Next →":"Skip →");marks()}
+  function go(i){cur=(i+30)%30;render()}
+  function choose(i){const q=set[cur];if(q.type!=="mc"||i>=q.opts.length)return;answers[cur]=i;render();const at=cur;
+    if(cur<29)setTimeout(()=>{if(!done&&cur===at)go(cur+1)},160)}
+
+  $("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b)choose(+b.dataset.o)});
+  $("numIn").addEventListener("input",e=>{answers[cur]=e.target.value.trim()||null;marks();$("nextBtn").textContent=cur===29?"Review from question 1 →":(answers[cur]?"Next →":"Skip →")});
+  $("dots").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)});
+  $("prevBtn").addEventListener("click",()=>go(cur-1));
+  $("nextBtn").addEventListener("click",()=>go(cur+1));
+  $("startBtn").addEventListener("click",()=>begin(true));
+  $("againBtn").addEventListener("click",()=>begin(true));
+  $("retryBtn").addEventListener("click",()=>begin(false));
+  $("homeBtn").addEventListener("click",()=>{view("start");showBest()});
+  function twoStep(btn,label,act){btn.addEventListener("click",()=>{if(armed===btn){clearTimeout(btn._t);armed=null;btn.textContent=label;act();return}
+      if(armed){armed.textContent=armed.dataset.label;clearTimeout(armed._t)}armed=btn;btn.dataset.label=label;btn.textContent="Click again to confirm";
+      btn._t=setTimeout(()=>{if(armed===btn){armed=null;btn.textContent=label}},2500)})}
+  twoStep($("regenBtn"),"New questions",()=>begin(true));
+  twoStep($("finishBtn"),"Finish",()=>finish(false));
+  document.addEventListener("keydown",e=>{if(done||$("play").hidden||e.ctrlKey||e.metaKey||e.altKey)return;const inNum=document.activeElement===$("numIn");
+    if(e.key==="Enter"){if(inNum||set[cur].type==="mc"){e.preventDefault();go(cur+1)}return}
+    if(inNum)return;
+    if(e.key==="ArrowRight"){go(cur+1)}else if(e.key==="ArrowLeft"){if(cur>0)go(cur-1)}
+    else{const k=e.key.toLowerCase();let i="12345".indexOf(k);if(i<0)i="abcde".indexOf(k);if(i>=0&&k.length===1)choose(i)}});
+
+  function finish(timeUp){if(done)return;done=true;clearInterval(tick);const used=limit?Math.min(limit,elapsed()):elapsed();
+    const right=set.map((q,i)=>isRight(q,answers[i]));const score=right.filter(Boolean).length,ans=answeredCount();
+    $("verdict").textContent=(timeUp?"Time's up. ":"")+(score>=27?"Excellent run.":score>=22?"Solid run.":score>=15?"Halfway there, keep drilling.":"Rough set, check the review below.");
+    $("score").innerHTML=`${score}<small> / 30</small>`;$("sAnswered").textContent=`${ans}/30`;$("sAcc").textContent=ans?Math.round(score/ans*100)+"%":"n/a";
+    $("sTime").textContent=mmss(used);$("sPace").textContent=ans?(used/ans).toFixed(1)+" s":"n/a";
+    const cats={};set.forEach((q,i)=>{(cats[q.cat]=cats[q.cat]||[0,0])[1]++;if(right[i])cats[q.cat][0]++});
+    $("cats").innerHTML=["Sequences","Numerical","Logic","Verbal"].filter(c=>cats[c]).map(c=>`<div class="cat"><span>${c}</span><div class="meter"><i style="width:${cats[c][0]/cats[c][1]*100}%"></i></div><em>${cats[c][0]}/${cats[c][1]}</em></div>`).join("");
+    $("review").innerHTML=set.map((q,i)=>{const a=answers[i],blank=a===null||a==="";const cls=right[i]?"":blank?" blank":" wrong";
+      const yours=blank?"no answer":q.type==="mc"?q.opts[a]:a+(q.unit&&q.unit!=="£"?" "+q.unit:"");const corr=q.type==="mc"?q.opts[q.ans]:q.ans+(q.unit&&q.unit!=="£"?" "+q.unit:"");
+      return `<div class="rv${cls}"><div class="top"><span>Q${i+1} · ${q.cat}</span><span class="tag">${right[i]?"Correct":blank?"Skipped":"Wrong"}</span></div><p>${esc(q.q)}</p>
+        <p class="ans">${right[i]?"":`Your answer: <b>${esc(yours)}</b> · `}Correct: <b>${esc(corr)}</b></p><p class="why">${esc(q.why)}</p></div>`}).join("");
+    filterReview();const all=store.get(),b=all[limit];if(!b||score>b.score||(score===b.score&&used<b.time)){all[limit]={score,time:Math.round(used)};store.set(all)}
+    view("results")}
+  function filterReview(){const on=$("onlyWrong").checked;[...$("review").children].forEach(r=>r.hidden=on&&!r.classList.contains("wrong")&&!r.classList.contains("blank"))}
+  $("onlyWrong").addEventListener("change",filterReview);
+  modeChanged();
+}
+</script>
+</body>
+</html>
